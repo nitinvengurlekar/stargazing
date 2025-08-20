@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StarGaze Pro - Advanced Astronomy & Weather App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #151b3d;
+            --bg-card: rgba(20, 25, 55, 0.6);
+            --text-primary: #ffffff;
+            --text-secondary: #a8b2d1;
+            --accent: #64ffda;
+            --accent-secondary: #f97316;
+            --accent-aurora: #00ff88;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --danger: #ff5555;
+            --success: #50fa7b;
+            --warning: #f1fa8c;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated star background */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, white, transparent),
+                radial-gradient(2px 2px at 40px 70px, white, transparent),
+                radial-gradient(1px 1px at 50px 160px, white, transparent),
+                radial-gradient(1px 1px at 130px 40px, white, transparent);
+            background-size: 200px 200px;
+            animation: starsMove 120s linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes starsMove {
+            from { transform: translateY(0); }
+            to { transform: translateY(-200px); }
+        }
+
+        /* Navigation */
+        nav {
+            backdrop-filter: blur(10px);
+            background: var(--glass);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin: 2rem auto;
+            max-width: 1400px;
+            padding: 0 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            color: var(--bg-primary);
+            font-weight: 600;
+        }
+
+        .tab:hover:not(.active) {
+            background: var(--bg-card);
+            transform: translateY(-2px);
+        }
+
+        /* Main container with chat adaptation */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+
+        .container.chat-open {
+            transform: scale(0.5);
+            transform-origin: top left;
+            width: 50%;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Grid layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        /* Glass morphism cards */
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card.full-width {
+            grid-column: span 2;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, transparent, rgba(255,255,255,0.05));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(100, 255, 218, 0.1);
+        }
+
+        /* Headers */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Input styles */
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        input, select {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.5rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 0.5rem 1.5rem;
+            color: var(--bg-primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button.secondary {
+            background: var(--glass);
+            color: var(--text-primary);
+            border: 1px solid var(--glass-border);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(100, 255, 218, 0.3);
+        }
+
+        /* Metrics */
+        .metric {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            text-align: center;
+        }
+
+        .metric:hover {
+            border-color: var(--accent);
+            transform: scale(1.02);
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .metric-unit {
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Rating display */
+        .rating-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(100, 255, 218, 0.1) 0%, rgba(249, 115, 22, 0.1) 100%);
+            border-radius: 15px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .rating-value {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+
+        .rating-stars {
+            display: flex;
+            gap: 0.25rem;
+            font-size: 1.5rem;
+        }
+
+
+
+
+
+        /* Clear Dark Sky Chart */
+        .forecast-chart {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            border: 1px solid var(--glass-border);
+        }
+
+        .chart-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .chart-row {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+        }
+
+        .chart-label {
+            width: 120px;
+            font-weight: bold;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .chart-hours {
+            display: flex;
+            flex: 1;
+            gap: 1px;
+        }
+
+        .chart-blocks {
+            display: flex;
+            flex: 1;
+            gap: 1px;
+        }
+
+        .hour-block {
+            flex: 1;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            padding: 0.25rem;
+            min-width: 30px;
+        }
+
+        .condition-block {
+            flex: 1;
+            height: 30px;
+            min-width: 30px;
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .condition-block:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .condition-block.excellent { background: #0066cc; }
+        .condition-block.good { background: #4d94ff; }
+        .condition-block.average { background: #80b3ff; }
+        .condition-block.below-average { background: #b3d1ff; }
+        .condition-block.poor { background: #ffffff; color: var(--bg-primary); }
+
+        /* Legend */
+        .forecast-legend {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+        }
+
+        .legend-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid var(--glass-border);
+        }
+        .pollution-legend {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .pollution-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pollution-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+        }
+
+        /* Social features */
+        .social-post {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .post-author {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .post-action {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .post-action:hover {
+            color: var(--accent);
+        }
+
+        /* Forecast */
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .forecast-day {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            transition: all 0.3s ease;
+        }
+
+        .forecast-day:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        /* Chat section */
+        .chat-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 400px;
+            max-height: 500px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            transform-origin: bottom right;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        .chat-container.minimized {
+            width: 60px;
+            height: 60px;
+        }
+
+        .chat-container.expanded {
+            width: 45%;
+            max-height: 80vh;
+            bottom: 2rem;
+            right: 2rem;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .chat-messages {
+            height: 280px;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-container.expanded .chat-messages {
+            height: 50vh;
+        }
+
+        .message {
+            padding: 0.75rem 1rem;
+            border-radius: 15px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .message.user {
+            background: var(--accent);
+            color: var(--bg-primary);
+            align-self: flex-end;
+        }
+
+        .message.bot {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            align-self: flex-start;
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--glass-border);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .forecast-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .card.full-width {
+                grid-column: span 1;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .chat-container {
+                width: calc(100% - 2rem);
+                right: 1rem;
+                left: 1rem;
+            }
+            
+            .forecast-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    
+    <nav>
+        <div class="logo">✨ StarGaze Pro</div>
+        <div class="nav-links">
+            <button class="secondary" onclick="shareConditions()">Share</button>
+            <button class="secondary" onclick="manageApiKeys()">API Keys</button>
+            <button onclick="toggleChat()">AI Assistant</button>
+        </div>
+    </nav>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('dashboard')">Dashboard</div>
+        <div class="tab" onclick="switchTab('forecast')">7-Day Forecast</div>
+        <div class="tab" onclick="switchTab('tracking')">Satellite Tracking</div>
+
+        <div class="tab" onclick="switchTab('pollution')">Light Pollution</div>
+        <div class="tab" onclick="switchTab('events')">Events & Groups</div>
+        <div class="tab" onclick="switchTab('social')">Community</div>
+    </div>
+
+    <div class="container">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="grid-2">
+                <!-- Clear Dark Sky Forecast -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Clear Dark Sky Forecast</h2>
+                        <div class="input-group">
+                            <input type="text" id="locationInput" placeholder="City or ZIP" value="75019">
+                            <button onclick="updateAllData()">Update</button>
+                        </div>
+                    </div>
+                    
+                    <div style="color: var(--text-secondary); margin-bottom: 1rem;" id="currentLocation">Coppell, TX</div>
+                    
+                    <!-- 48-hour forecast chart -->
+                    <div class="forecast-chart" id="clearDarkSkyChart">
+                        <div class="chart-header">
+                            <div class="chart-row">
+                                <div class="chart-label">Time</div>
+                                <div class="chart-hours" id="chartHours"></div>
+                            </div>
+                            <div class="chart-row">
+                                <div class="chart-label">Cloud Cover</div>
+                                <div class="chart-blocks" id="cloudCoverBlocks"></div>
+                            </div>
+                            <div class="chart-row">
+                                <div class="chart-label">Transparency</div>
+                                <div class="chart-blocks" id="transparencyBlocks"></div>
+                            </div>
+                            <div class="chart-row">
+                                <div class="chart-label">Seeing</div>
+                                <div class="chart-blocks" id="seeingBlocks"></div>
+                            </div>
+                            <div class="chart-row">
+                                <div class="chart-label">Darkness</div>
+                                <div class="chart-blocks" id="darknessBlocks"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Legend -->
+                    <div class="forecast-legend">
+                        <h4 style="color: var(--accent); margin-bottom: 0.5rem;">Legend</h4>
+                        <div class="legend-grid">
+                            <div class="legend-item">
+                                <span class="legend-color" style="background: #0066cc;"></span>
+                                <span>Excellent</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background: #4d94ff;"></span>
+                                <span>Good</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background: #80b3ff;"></span>
+                                <span>Average</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background: #b3d1ff;"></span>
+                                <span>Below Average</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background: #ffffff;"></span>
+                                <span>Poor/Cloudy</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Conditions -->
+                <div class="card">
+                    <h2 class="card-title">Current Observing Conditions</h2>
+                    
+                    <div class="grid-2">
+                        <div class="metric">
+                            <div class="metric-label">Temperature</div>
+                            <div class="metric-value" id="temperature">--°F</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Cloud Cover</div>
+                            <div class="metric-value" id="cloudCover">--%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Transparency</div>
+                            <div class="metric-value" id="transparencyValue">--/5</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Seeing (Antoniadi)</div>
+                            <div class="metric-value" id="seeing">--/5</div>
+                        </div>
+                    </div>
+                    
+                    <div class="rating-display" style="margin-top: 1.5rem;">
+                        <div class="rating-value" id="skyRating">--</div>
+                        <div>
+                            <div class="rating-stars" id="ratingStars"></div>
+                            <div id="ratingDesc" style="color: var(--text-secondary);">Loading conditions...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tonight's Sky -->
+                <div class="card">
+                    <h2 class="card-title">Tonight's Sky</h2>
+                    <div class="grid-2">
+                        <div class="metric">
+                            <div class="metric-label">Sunset</div>
+                            <div class="metric-value" id="sunsetTime">--:--</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Moon Phase</div>
+                            <div class="metric-value" id="moonPhase">🌓</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Moonrise</div>
+                            <div class="metric-value" id="moonrise">--:--</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Dark Sky</div>
+                            <div class="metric-value" id="darkSky">--:--</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <h3 style="margin-bottom: 1rem; color: var(--accent);">Visible Tonight</h3>
+                        <div id="visibleObjects"></div>
+                    </div>
+                </div>
+
+                <!-- NASA Near Earth Objects -->
+                <div class="card full-width">
+                    <h2 class="card-title">Near Earth Objects Today</h2>
+                    <div id="neoContent">
+                        <p style="color: var(--text-secondary);">Loading NASA data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7-Day Forecast Tab -->
+        <div id="forecast" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">7-Day Sky Viewing Forecast</h2>
+                <div class="forecast-grid" id="forecastGrid">
+                    <!-- Forecast days will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+
+
+
+
+        <!-- Light Pollution Tab -->
+        <div id="pollution" class="tab-content">
+            <div class="card">
+                <h2 class="card-title">Light Pollution Map</h2>
+                <div class="input-group">
+                    <input type="text" id="pollutionLocation" placeholder="Enter location" value="Coppell, TX">
+                    <button onclick="updatePollutionMap()">Search</button>
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                    <div class="metric" style="display: inline-block; padding: 1rem 2rem;">
+                        <div class="metric-label">Bortle Scale</div>
+                        <div class="metric-value" id="bortleScale">--</div>
+                    </div>
+                </div>
+                
+                <div class="pollution-legend">
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #000;"></div>
+                        <span>Excellent dark sky</span>
+                    </div>
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #1a1a1a;"></div>
+                        <span>Very good</span>
+                    </div>
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #333;"></div>
+                        <span>Rural sky</span>
+                    </div>
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #666;"></div>
+                        <span>Suburban</span>
+                    </div>
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #ff9900;"></div>
+                        <span>Urban</span>
+                    </div>
+                    <div class="pollution-item">
+                        <div class="pollution-color" style="background: #ff0000;"></div>
+                        <span>Inner city</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem;">
+                    <h3 style="color: var(--accent); margin-bottom: 1rem;">Nearby Dark Sky Sites</h3>
+                    <div id="darkSites"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events & Groups Tab -->
+        <div id="events" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title">Upcoming Events</h2>
+                    <button style="margin-bottom: 1rem;" onclick="createEvent()">Create Event</button>
+                    <div id="eventsList"></div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">Local Astronomy Groups</h2>
+                    <div id="astronomyGroups"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Social Tab -->
+        <div id="social" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title">Community Feed</h2>
+                    <div class="input-group">
+                        <input type="text" id="postInput" placeholder="Share your observation...">
+                        <button onclick="createPost()">Post</button>
+                    </div>
+                    <div id="socialFeed" style="margin-top: 1.5rem;"></div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title">Trending Observations</h2>
+                    <div id="trendingObservations"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Container -->
+    <div class="chat-container minimized" id="chatContainer">
+        <div class="chat-header" onclick="toggleChat()">
+            <h3 style="color: var(--bg-primary);">AI Astronomy Assistant</h3>
+            <span>🤖</span>
+        </div>
+        <div class="chat-settings" style="padding: 1rem; border-bottom: 1px solid var(--glass-border); display: flex; gap: 0.5rem; align-items: center;">
+            <select id="modelSelect" style="flex: 1; background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.5rem; color: var(--text-primary);">
+                <option value="gpt-4">GPT-4</option>
+                <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                <option value="gpt-3.5-turbo" selected>GPT-3.5 Turbo</option>
+                <option value="gpt-4o">GPT-4o</option>
+                <option value="gpt-4o-mini">GPT-4o Mini</option>
+            </select>
+            <button onclick="clearChat()" style="padding: 0.5rem; font-size: 0.8rem;">Clear</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                Hello! I'm your AI astronomy assistant powered by OpenAI. I can help with stargazing, equipment recommendations, celestial events, and answer any astronomy questions you have!
+            </div>
+        </div>
+        <div class="chat-input" style="display: flex; padding: 1rem; gap: 0.5rem; border-top: 1px solid var(--glass-border);">
+            <input type="text" id="chatInput" placeholder="Ask about astronomy..." onkeypress="handleChatKeypress(event)" style="flex: 1;">
+            <button onclick="sendMessage()" id="sendButton">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let openWeatherApiKey = '';
+        let openaiApiKey = '';
+        let nasaApiKey = 'DEMO_KEY'; // Replace with actual NASA API key
+        let currentWeatherData = null;
+        let issInterval = null;
+        let activeTab = 'dashboard';
+        let conversationHistory = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load saved API keys from localStorage
+            const savedOpenAIKey = localStorage.getItem('stargazeOpenAIKey');
+            const savedWeatherKey = localStorage.getItem('stargazeWeatherKey');
+            
+            if (savedOpenAIKey) {
+                openaiApiKey = savedOpenAIKey;
+            }
+            if (savedWeatherKey) {
+                openWeatherApiKey = savedWeatherKey;
+            }
+            
+            // Only prompt for missing keys
+            setTimeout(() => {
+                if (!openWeatherApiKey) {
+                    const weatherKey = prompt('Please enter your OpenWeather API key:');
+                    if (weatherKey) {
+                        openWeatherApiKey = weatherKey;
+                        localStorage.setItem('stargazeWeatherKey', weatherKey);
+                        updateAllData();
+                    }
+                }
+                
+                if (!openaiApiKey) {
+                    const aiKey = prompt('Please enter your OpenAI API key:');
+                    if (aiKey) {
+                        openaiApiKey = aiKey;
+                        localStorage.setItem('stargazeOpenAIKey', aiKey);
+                    }
+                } else if (openWeatherApiKey) {
+                    updateAllData();
+                }
+            }, 1000);
+            
+            // Initialize all features
+            initializeApp();
+        });
+
+        function initializeApp() {
+            updateAstronomicalInfo();
+            loadSocialFeed();
+            loadEvents();
+            loadAstronomyGroups();
+            generateForecast();
+            updateDarkSites();
+            loadTrendingObservations();
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Set active tab
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            activeTab = tabName;
+        }
+
+        // Update all data
+        async function updateAllData() {
+            await getWeather();
+            await getNEOData();
+            generateForecast();
+        }
+
+        // Weather API integration
+        async function getWeather() {
+            const location = document.getElementById('locationInput').value;
+            if (!openWeatherApiKey) return;
+
+            try {
+                const isZipCode = /^\d{5}$/.test(location);
+                let url;
+                
+                if (isZipCode) {
+                    url = `https://api.openweathermap.org/data/2.5/weather?zip=${location},US&appid=${openWeatherApiKey}&units=imperial`;
+                } else {
+                    url = `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${openWeatherApiKey}&units=imperial`;
+                }
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    currentWeatherData = data;
+                    updateWeatherDisplay(data);
+                    calculateSkyRating(data);
+                    document.getElementById('currentLocation').textContent = `${data.name}, ${data.sys.country}`;
+                }
+            } catch (error) {
+                console.error('Weather API error:', error);
+            }
+        }
+
+        // NASA API - Near Earth Objects
+        async function getNEOData() {
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${today}&end_date=${today}&api_key=${nasaApiKey}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayNEOData(data);
+                }
+            } catch (error) {
+                console.error('NASA API error:', error);
+                document.getElementById('neoContent').innerHTML = '<p style="color: var(--text-secondary);">Unable to load NASA data. Using demo key limits.</p>';
+            }
+        }
+
+        function displayNEOData(data) {
+            const neos = data.near_earth_objects[Object.keys(data.near_earth_objects)[0]] || [];
+            let html = '<div class="grid-3">';
+            
+            neos.slice(0, 6).forEach(neo => {
+                const size = Math.round((neo.estimated_diameter.meters.estimated_diameter_min + neo.estimated_diameter.meters.estimated_diameter_max) / 2);
+                const distance = Math.round(neo.close_approach_data[0].miss_distance.kilometers);
+                const velocity = Math.round(neo.close_approach_data[0].relative_velocity.kilometers_per_hour);
+                
+                html += `
+                    <div class="metric">
+                        <div class="metric-label">${neo.name}</div>
+                        <div class="metric-value" style="font-size: 1.2rem;">${size}m</div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                            ${distance.toLocaleString()} km<br>
+                            ${velocity.toLocaleString()} km/h
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            document.getElementById('neoContent').innerHTML = html;
+        }
+
+        // Update weather display
+        function updateWeatherDisplay(data) {
+            document.getElementById('temperature').textContent = `${Math.round(data.main.temp)}°F`;
+            document.getElementById('cloudCover').textContent = `${data.clouds.all}%`;
+            
+            // Calculate transparency based on humidity and visibility
+            const transparency = calculateTransparency(data);
+            document.getElementById('transparencyValue').textContent = `${transparency}/5`;
+            
+            // Calculate seeing conditions (Antoniadi scale)
+            const seeing = calculateSeeing(data);
+            document.getElementById('seeing').textContent = `${seeing}/5`;
+            
+            // Update sunset and astronomical times
+            const sunset = new Date(data.sys.sunset * 1000);
+            const civilTwilight = new Date(sunset.getTime() + 30 * 60 * 1000);
+            const nauticalTwilight = new Date(sunset.getTime() + 60 * 60 * 1000);
+            const astronomicalTwilight = new Date(sunset.getTime() + 90 * 60 * 1000);
+            
+            document.getElementById('sunsetTime').textContent = formatTime(sunset);
+            document.getElementById('darkSky').textContent = formatTime(astronomicalTwilight);
+            
+            // Calculate moonrise (approximation)
+            const moonrise = new Date(sunset.getTime() + 2.5 * 60 * 60 * 1000);
+            document.getElementById('moonrise').textContent = formatTime(moonrise);
+            
+            // Generate Clear Dark Sky style forecast
+            generateClearDarkSkyForecast(data);
+        }
+
+        function calculateTransparency(data) {
+            let transparency = 5;
+            
+            // Humidity affects transparency significantly
+            if (data.main.humidity > 90) transparency = 1;
+            else if (data.main.humidity > 80) transparency = 2;
+            else if (data.main.humidity > 70) transparency = 3;
+            else if (data.main.humidity > 60) transparency = 4;
+            
+            // Visibility affects transparency
+            const visibilityKm = data.visibility / 1000;
+            if (visibilityKm < 5) transparency = Math.min(transparency, 2);
+            else if (visibilityKm < 10) transparency = Math.min(transparency, 3);
+            
+            return Math.max(1, transparency);
+        }
+
+        function calculateSeeing(data) {
+            let seeing = 3; // Start with average (Antoniadi III)
+            
+            // Wind speed affects seeing significantly
+            const windSpeed = data.wind?.speed || 0;
+            if (windSpeed < 5) seeing = 1; // Excellent (Antoniadi I)
+            else if (windSpeed < 10) seeing = 2; // Good (Antoniadi II)
+            else if (windSpeed < 20) seeing = 3; // Average (Antoniadi III)
+            else if (windSpeed < 30) seeing = 4; // Poor (Antoniadi IV)
+            else seeing = 5; // Very poor (Antoniadi V)
+            
+            // Temperature gradients affect seeing
+            const tempDiff = Math.abs(data.main.temp - data.main.feels_like);
+            if (tempDiff > 10) seeing = Math.min(seeing + 1, 5);
+            
+            // High pressure generally means better seeing
+            if (data.main.pressure > 1020) seeing = Math.max(seeing - 1, 1);
+            if (data.main.pressure < 1000) seeing = Math.min(seeing + 1, 5);
+            
+            return Math.max(1, Math.min(5, seeing));
+        }
+
+        // Generate Clear Dark Sky style forecast chart
+        function generateClearDarkSkyForecast(currentData) {
+            const now = new Date();
+            const hours = [];
+            const cloudData = [];
+            const transparencyData = [];
+            const seeingData = [];
+            const darknessData = [];
+            
+            // Generate 48 hours of forecast data
+            for (let i = 0; i < 48; i++) {
+                const hour = new Date(now.getTime() + i * 60 * 60 * 1000);
+                hours.push(hour.getHours());
+                
+                // Simulate forecast conditions with some variation
+                const baseCloudCover = currentData.clouds.all + (Math.random() - 0.5) * 30;
+                const baseTransparency = calculateTransparency(currentData) + (Math.random() - 0.5) * 2;
+                const baseSeeing = calculateSeeing(currentData) + (Math.random() - 0.5) * 2;
+                
+                cloudData.push(Math.max(0, Math.min(100, baseCloudCover)));
+                transparencyData.push(Math.max(1, Math.min(5, baseTransparency)));
+                seeingData.push(Math.max(1, Math.min(5, baseSeeing)));
+                
+                // Calculate darkness based on time of day
+                const darkness = calculateDarkness(hour);
+                darknessData.push(darkness);
+            }
+            
+            // Update chart
+            updateForecastChart(hours, cloudData, transparencyData, seeingData, darknessData);
+        }
+
+        function calculateDarkness(date) {
+            const hour = date.getHours();
+            const minute = date.getMinutes();
+            const timeDecimal = hour + minute / 60;
+            
+            // Approximate darkness levels (0-5, where 5 is darkest)
+            if (timeDecimal >= 6 && timeDecimal <= 18) return 0; // Daylight
+            if (timeDecimal >= 19 && timeDecimal <= 20) return 2; // Civil twilight
+            if (timeDecimal >= 21 && timeDecimal <= 22) return 3; // Nautical twilight
+            if (timeDecimal >= 23 || timeDecimal <= 4) return 5; // Astronomical dark
+            if (timeDecimal >= 5 && timeDecimal <= 5.5) return 3; // Nautical twilight
+            return 2; // Civil twilight
+        }
+
+        function updateForecastChart(hours, cloudData, transparencyData, seeingData, darknessData) {
+            // Update hours
+            let hoursHtml = '';
+            for (let i = 0; i < hours.length; i += 3) { // Show every 3rd hour
+                const hour12 = hours[i] === 0 ? 12 : hours[i] > 12 ? hours[i] - 12 : hours[i];
+                const ampm = hours[i] >= 12 ? 'P' : 'A';
+                hoursHtml += `<div class="hour-block">${hour12}${ampm}</div>`;
+            }
+            document.getElementById('chartHours').innerHTML = hoursHtml;
+            
+            // Update condition blocks
+            updateConditionBlocks('cloudCoverBlocks', cloudData, 'cloud');
+            updateConditionBlocks('transparencyBlocks', transparencyData, 'transparency');
+            updateConditionBlocks('seeingBlocks', seeingData, 'seeing');
+            updateConditionBlocks('darknessBlocks', darknessData, 'darkness');
+        }
+
+        function updateConditionBlocks(elementId, data, type) {
+            let html = '';
+            for (let i = 0; i < data.length; i += 3) { // Show every 3rd hour to match time display
+                const value = data[i];
+                const conditionClass = getConditionClass(value, type);
+                const tooltip = getTooltip(value, type, i);
+                html += `<div class="condition-block ${conditionClass}" title="${tooltip}"></div>`;
+            }
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        function getConditionClass(value, type) {
+            if (type === 'cloud') {
+                if (value <= 10) return 'excellent';
+                if (value <= 25) return 'good';
+                if (value <= 50) return 'average';
+                if (value <= 75) return 'below-average';
+                return 'poor';
+            } else {
+                // For transparency, seeing, darkness (higher is better)
+                if (value >= 4.5) return 'excellent';
+                if (value >= 3.5) return 'good';
+                if (value >= 2.5) return 'average';
+                if (value >= 1.5) return 'below-average';
+                return 'poor';
+            }
+        }
+
+        function getTooltip(value, type, hour) {
+            const time = new Date(Date.now() + hour * 60 * 60 * 1000);
+            const timeStr = formatTime(time);
+            
+            if (type === 'cloud') {
+                return `${timeStr}: ${Math.round(value)}% cloud cover`;
+            } else if (type === 'transparency') {
+                const levels = ['Poor', 'Below Avg', 'Average', 'Good', 'Excellent'];
+                return `${timeStr}: ${levels[Math.round(value) - 1]} transparency`;
+            } else if (type === 'seeing') {
+                const antoniadi = ['Perfect', 'Slight shimmer', 'Moderate', 'Poor', 'Very poor'];
+                return `${timeStr}: ${antoniadi[Math.round(value) - 1]} seeing`;
+            } else if (type === 'darkness') {
+                const levels = ['Daylight', 'Bright twilight', 'Civil twilight', 'Nautical twilight', 'Dark twilight', 'Astronomical dark'];
+                return `${timeStr}: ${levels[Math.round(value)]}`;
+            }
+        }
+
+        function calculateSkyRating(data) {
+            let rating = 10;
+            
+            // Cloud cover (most important factor)
+            rating -= (data.clouds.all / 10);
+            
+            // Transparency factor
+            const transparency = calculateTransparency(data);
+            rating *= (transparency / 5);
+            
+            // Seeing factor (less important for overall rating)
+            const seeing = calculateSeeing(data);
+            if (seeing <= 2) rating += 1; // Bonus for excellent seeing
+            if (seeing >= 4) rating -= 1; // Penalty for poor seeing
+            
+            // Moon phase effect (approximate)
+            const moonPhase = getMoonPhase();
+            if (moonPhase >= 0.8 || moonPhase <= 0.2) rating -= 1.5; // Full moon penalty
+            if (moonPhase >= 0.4 && moonPhase <= 0.6) rating += 0.5; // New moon bonus
+            
+            rating = Math.max(0, Math.min(10, rating));
+            
+            document.getElementById('skyRating').textContent = rating.toFixed(1);
+            
+            // Update stars display
+            const stars = '★'.repeat(Math.round(rating/2)) + '☆'.repeat(5 - Math.round(rating/2));
+            document.getElementById('ratingStars').textContent = stars;
+            
+            let description = '';
+            if (rating >= 8) description = 'Excellent conditions - perfect for deep sky objects!';
+            else if (rating >= 6) description = 'Good conditions - great for most observations';
+            else if (rating >= 4) description = 'Fair conditions - bright objects visible';
+            else if (rating >= 2) description = 'Poor conditions - planets and moon only';
+            else description = 'Very poor conditions - not suitable for observing';
+            
+            document.getElementById('ratingDesc').textContent = description;
+        }
+
+        // Astronomical calculations
+        function getMoonPhase() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            
+            let c, e, jd, b;
+            
+            if (month < 3) {
+                year--;
+                month += 12;
+            }
+            
+            c = 365.25 * year;
+            e = 30.6 * month;
+            jd = c + e + day - 694039.09;
+            jd /= 29.5305882;
+            b = parseInt(jd);
+            jd -= b;
+            
+            return jd;
+        }
+
+        function updateAstronomicalInfo() {
+            const moonPhase = getMoonPhase();
+            const moonEmojis = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+            const phaseIndex = Math.floor(moonPhase * 8) % 8;
+            
+            document.getElementById('moonPhase').textContent = moonEmojis[phaseIndex];
+            
+            // Update visible objects based on season and location
+            const now = new Date();
+            const month = now.getMonth();
+            let visibleObjects = [];
+            
+            if (month >= 11 || month <= 1) {
+                visibleObjects = [
+                    { name: 'Orion Nebula (M42)', time: '9:00 PM - 2:00 AM', magnitude: '4.0' },
+                    { name: 'Jupiter', time: 'All night', magnitude: '-2.8' },
+                    { name: 'Pleiades (M45)', time: '7:00 PM - 1:00 AM', magnitude: '1.6' },
+                    { name: 'Andromeda Galaxy (M31)', time: '6:00 PM - 10:00 PM', magnitude: '3.4' }
+                ];
+            } else if (month >= 2 && month <= 4) {
+                visibleObjects = [
+                    { name: 'Leo Triplet', time: '10:00 PM - 3:00 AM', magnitude: '9.0' },
+                    { name: 'Beehive Cluster (M44)', time: '8:00 PM - 2:00 AM', magnitude: '3.7' },
+                    { name: 'Saturn', time: '4:00 AM - Dawn', magnitude: '0.8' },
+                    { name: 'Virgo Cluster', time: '11:00 PM - 4:00 AM', magnitude: '9.0' }
+                ];
+            } else if (month >= 5 && month <= 7) {
+                visibleObjects = [
+                    { name: 'Ring Nebula (M57)', time: '10:00 PM - 4:00 AM', magnitude: '8.8' },
+                    { name: 'Saturn', time: '11:00 PM - Dawn', magnitude: '0.5' },
+                    { name: 'Antares', time: '9:00 PM - 2:00 AM', magnitude: '1.0' },
+                    { name: 'Hercules Cluster (M13)', time: '9:00 PM - 3:00 AM', magnitude: '5.8' }
+                ];
+            } else {
+                visibleObjects = [
+                    { name: 'Andromeda Galaxy (M31)', time: 'All night', magnitude: '3.4' },
+                    { name: 'Double Cluster', time: 'All night', magnitude: '4.3' },
+                    { name: 'Jupiter', time: '8:00 PM - Dawn', magnitude: '-2.9' },
+                    { name: 'Neptune', time: '9:00 PM - 3:00 AM', magnitude: '7.8' }
+                ];
+            }
+            
+            let html = '<div style="display: grid; gap: 0.75rem;">';
+            visibleObjects.forEach(obj => {
+                html += `
+                    <div style="padding: 1rem; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--glass-border);">
+                        <div style="font-weight: bold; color: var(--accent);">${obj.name}</div>
+                        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                            Best viewing: ${obj.time} | Magnitude: ${obj.magnitude}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            document.getElementById('visibleObjects').innerHTML = html;
+        }
+
+
+
+
+
+        // Light Pollution
+        function updatePollutionMap() {
+            // Simulate Bortle scale based on location
+            const location = document.getElementById('pollutionLocation').value.toLowerCase();
+            let bortleScale = 7; // Default urban
+            
+            if (location.includes('park') || location.includes('rural')) bortleScale = 4;
+            if (location.includes('city') || location.includes('urban')) bortleScale = 8;
+            
+            document.getElementById('bortleScale').textContent = bortleScale;
+        }
+
+        function updateDarkSites() {
+            const sites = [
+                { name: 'Enchanted Rock State Natural Area', distance: '98 miles', bortle: 3 },
+                { name: 'Copper Breaks State Park', distance: '185 miles', bortle: 2 },
+                { name: 'Big Bend National Park', distance: '480 miles', bortle: 1 }
+            ];
+            
+            let html = '<div style="display: grid; gap: 1rem;">';
+            sites.forEach(site => {
+                html += `
+                    <div style="padding: 1rem; background: var(--bg-card); border-radius: 10px;">
+                        <div style="font-weight: bold; color: var(--accent);">${site.name}</div>
+                        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                            Distance: ${site.distance} | Bortle Class: ${site.bortle}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            document.getElementById('darkSites').innerHTML = html;
+        }
+
+        // 7-Day Forecast
+        function generateForecast() {
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const today = new Date();
+            let html = '';
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                const dayName = i === 0 ? 'Today' : days[date.getDay()];
+                
+                // Simulate forecast data
+                const cloudCover = Math.floor(Math.random() * 100);
+                const rating = Math.max(0, 10 - (cloudCover / 10)).toFixed(1);
+                const moonPhase = getMoonPhase() + (i * 0.034); // Approximate daily change
+                const moonEmoji = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][Math.floor((moonPhase % 1) * 8)];
+                
+                html += `
+                    <div class="forecast-day">
+                        <div style="font-weight: bold;">${dayName}</div>
+                        <div style="font-size: 2rem; margin: 0.5rem 0;">${moonEmoji}</div>
+                        <div style="color: var(--text-secondary);">☁️ ${cloudCover}%</div>
+                        <div style="color: var(--accent); font-weight: bold;">★ ${rating}</div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('forecastGrid').innerHTML = html;
+        }
+
+        // Social Features
+        let posts = JSON.parse(localStorage.getItem('stargazePosts') || '[]');
+
+        function createPost() {
+            const content = document.getElementById('postInput').value;
+            if (!content) return;
+            
+            const post = {
+                id: Date.now(),
+                author: 'You',
+                content: content,
+                timestamp: new Date(),
+                likes: 0,
+                comments: []
+            };
+            
+            posts.unshift(post);
+            localStorage.setItem('stargazePosts', JSON.stringify(posts));
+            document.getElementById('postInput').value = '';
+            loadSocialFeed();
+        }
+
+        function loadSocialFeed() {
+            let html = '';
+            
+            // Add some demo posts if none exist
+            if (posts.length === 0) {
+                posts = [
+                    {
+                        id: 1,
+                        author: 'AstroMike',
+                        content: 'Amazing view of Jupiter tonight! All four Galilean moons visible.',
+                        timestamp: new Date(Date.now() - 3600000),
+                        likes: 12,
+                        comments: []
+                    },
+                    {
+                        id: 2,
+                        author: 'StarGazer42',
+                        content: 'Caught the ISS pass at 8:47 PM. Magnitude -3.9, spectacular!',
+                        timestamp: new Date(Date.now() - 7200000),
+                        likes: 8,
+                        comments: []
+                    }
+                ];
+            }
+            
+            posts.forEach(post => {
+                const timeAgo = getTimeAgo(new Date(post.timestamp));
+                html += `
+                    <div class="social-post">
+                        <div class="post-header">
+                            <div class="post-author">
+                                <div class="avatar">${post.author[0]}</div>
+                                <div>
+                                    <div style="font-weight: bold;">${post.author}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary);">${timeAgo}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin: 1rem 0;">${post.content}</div>
+                        <div class="post-actions">
+                            <div class="post-action" onclick="likePost(${post.id})">
+                                <span>❤️</span>
+                                <span>${post.likes}</span>
+                            </div>
+                            <div class="post-action">
+                                <span>💬</span>
+                                <span>${post.comments.length}</span>
+                            </div>
+                            <div class="post-action" onclick="sharePost(${post.id})">
+                                <span>🔗</span>
+                                <span>Share</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('socialFeed').innerHTML = html;
+        }
+
+        function likePost(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (post) {
+                post.likes++;
+                localStorage.setItem('stargazePosts', JSON.stringify(posts));
+                loadSocialFeed();
+            }
+        }
+
+        function sharePost(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (post && navigator.share) {
+                navigator.share({
+                    title: 'StarGaze Observation',
+                    text: post.content,
+                    url: window.location.href
+                });
+            }
+        }
+
+        // Events
+        let events = JSON.parse(localStorage.getItem('stargazeEvents') || '[]');
+
+        function createEvent() {
+            const name = prompt('Event name:');
+            const date = prompt('Date (MM/DD/YYYY):');
+            const location = prompt('Location:');
+            
+            if (name && date && location) {
+                const event = {
+                    id: Date.now(),
+                    name: name,
+                    date: date,
+                    location: location,
+                    attendees: 1
+                };
+                
+                events.push(event);
+                localStorage.setItem('stargazeEvents', JSON.stringify(events));
+                loadEvents();
+            }
+        }
+
+        function loadEvents() {
+            // Add demo events if none exist
+            if (events.length === 0) {
+                events = [
+                    {
+                        id: 1,
+                        name: 'Perseid Meteor Shower Watch Party',
+                        date: '08/12/2025',
+                        location: 'Copper Breaks State Park',
+                        attendees: 24
+                    },
+                    {
+                        id: 2,
+                        name: 'Telescope Workshop for Beginners',
+                        date: '08/05/2025',
+                        location: 'Coppell Community Center',
+                        attendees: 15
+                    }
+                ];
+            }
+            
+            let html = '<div style="display: grid; gap: 1rem;">';
+            events.forEach(event => {
+                html += `
+                    <div style="padding: 1.5rem; background: var(--bg-card); border-radius: 15px; border: 1px solid var(--glass-border);">
+                        <div style="font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">${event.name}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                            📅 ${event.date}<br>
+                            📍 ${event.location}<br>
+                            👥 ${event.attendees} attending
+                        </div>
+                        <button style="margin-top: 1rem; padding: 0.5rem 1rem; font-size: 0.9rem;" 
+                                onclick="attendEvent(${event.id})">
+                            Join Event
+                        </button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            document.getElementById('eventsList').innerHTML = html;
+        }
+
+        function attendEvent(eventId) {
+            const event = events.find(e => e.id === eventId);
+            if (event) {
+                event.attendees++;
+                localStorage.setItem('stargazeEvents', JSON.stringify(events));
+                loadEvents();
+                alert('You\'ve joined the event!');
+            }
+        }
+
+        function loadAstronomyGroups() {
+            const groups = [
+                {
+                    name: 'Texas Astronomical Society',
+                    members: 450,
+                    location: 'Dallas, TX',
+                    nextMeeting: 'First Tuesday of each month'
+                },
+                {
+                    name: 'Fort Worth Astronomical Society',
+                    members: 280,
+                    location: 'Fort Worth, TX',
+                    nextMeeting: 'Third Saturday of each month'
+                },
+                {
+                    name: 'Coppell Amateur Astronomers',
+                    members: 75,
+                    location: 'Coppell, TX',
+                    nextMeeting: 'Every other Friday'
+                }
+            ];
+            
+            let html = '<div style="display: grid; gap: 1rem;">';
+            groups.forEach(group => {
+                html += `
+                    <div style="padding: 1.5rem; background: var(--bg-card); border-radius: 15px; border: 1px solid var(--glass-border);">
+                        <div style="font-weight: bold; color: var(--accent); margin-bottom: 0.5rem;">${group.name}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                            👥 ${group.members} members<br>
+                            📍 ${group.location}<br>
+                            📅 ${group.nextMeeting}
+                        </div>
+                        <button style="margin-top: 1rem; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            Join Group
+                        </button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            document.getElementById('astronomyGroups').innerHTML = html;
+        }
+
+        // Trending Observations
+        function loadTrendingObservations() {
+            const observations = [
+                { object: 'Saturn\'s Rings', reports: 147, trend: '↑' },
+                { object: 'Perseid Meteors', reports: 89, trend: '↑' },
+                { object: 'ISS Transits', reports: 76, trend: '→' },
+                { object: 'Neowise Comet', reports: 234, trend: '↑' }
+            ];
+            
+            let html = '<div style="display: grid; gap: 0.5rem;">';
+            observations.forEach(obs => {
+                html += `
+                    <div style="padding: 1rem; background: var(--bg-card); border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>${obs.object}</span>
+                        <span style="color: var(--accent);">${obs.reports} ${obs.trend}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            document.getElementById('trendingObservations').innerHTML = html;
+        }
+
+        // API Key Management
+        function manageApiKeys() {
+            const action = confirm('Do you want to update your API keys?\n\nClick OK to update, Cancel to clear all keys.');
+            
+            if (action) {
+                // Update keys
+                const weatherKey = prompt('Enter OpenWeather API key (leave blank to keep current):', openWeatherApiKey);
+                if (weatherKey) {
+                    openWeatherApiKey = weatherKey;
+                    localStorage.setItem('stargazeWeatherKey', weatherKey);
+                }
+                
+                const aiKey = prompt('Enter OpenAI API key (leave blank to keep current):', openaiApiKey ? '***hidden***' : '');
+                if (aiKey && aiKey !== '***hidden***') {
+                    openaiApiKey = aiKey;
+                    localStorage.setItem('stargazeOpenAIKey', aiKey);
+                }
+                
+                alert('API keys updated successfully!');
+            } else {
+                // Clear keys
+                if (confirm('Are you sure you want to clear all stored API keys?')) {
+                    localStorage.removeItem('stargazeOpenAIKey');
+                    localStorage.removeItem('stargazeWeatherKey');
+                    openaiApiKey = '';
+                    openWeatherApiKey = '';
+                    alert('All API keys cleared. You will be prompted again on next reload.');
+                }
+            }
+        }
+        function shareConditions() {
+            if (!currentWeatherData) {
+                alert('Please update weather data first');
+                return;
+            }
+            
+            const rating = document.getElementById('skyRating').textContent;
+            const location = document.getElementById('currentLocation').textContent;
+            const text = `Sky viewing conditions in ${location}: ${rating}/10 - ${document.getElementById('ratingDesc').textContent}`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'StarGaze Conditions',
+                    text: text,
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(text);
+                alert('Conditions copied to clipboard!');
+            }
+        }
+
+        // Chat functionality
+        function toggleChat() {
+            const container = document.getElementById('chatContainer');
+            const mainContainer = document.querySelector('.container');
+            
+            if (container.classList.contains('minimized')) {
+                // Opening chat
+                container.classList.remove('minimized');
+                container.classList.add('expanded');
+                mainContainer.classList.add('chat-open');
+            } else {
+                // Closing chat
+                container.classList.add('minimized');
+                container.classList.remove('expanded');
+                mainContainer.classList.remove('chat-open');
+            }
+        }
+
+        function clearChat() {
+            conversationHistory = [];
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.innerHTML = `
+                <div class="message bot">
+                    Hello! I'm your AI astronomy assistant powered by OpenAI. I can help with stargazing, equipment recommendations, celestial events, and answer any astronomy questions you have!
+                </div>
+            `;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            if (!openaiApiKey) {
+                addMessage('Please set your OpenAI API key first.', 'bot');
+                return;
+            }
+            
+            // Add user message
+            addMessage(message, 'user');
+            conversationHistory.push({ role: 'user', content: message });
+            input.value = '';
+            
+            // Show loading state
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<div class="loading"></div>';
+            
+            try {
+                const response = await callOpenAI(message);
+                addMessage(response, 'bot');
+                conversationHistory.push({ role: 'assistant', content: response });
+            } catch (error) {
+                console.error('OpenAI API error:', error);
+                addMessage('Sorry, I encountered an error. Please check your API key and try again.', 'bot');
+            } finally {
+                sendButton.disabled = false;
+                sendButton.textContent = 'Send';
+            }
+        }
+
+        async function callOpenAI(userMessage) {
+            const selectedModel = document.getElementById('modelSelect').value;
+            
+            // Create system message with astronomy context and current app data
+            let systemMessage = `You are an expert astronomy assistant integrated into a stargazing app with Clear Dark Sky forecasting capabilities. You have access to the following real-time data:
+
+Current Weather Data: ${currentWeatherData ? JSON.stringify({
+                location: currentWeatherData.name,
+                temperature: Math.round(currentWeatherData.main.temp),
+                cloudCover: currentWeatherData.clouds.all,
+                transparency: calculateTransparency(currentWeatherData),
+                seeing: calculateSeeing(currentWeatherData),
+                humidity: currentWeatherData.main.humidity,
+                pressure: currentWeatherData.main.pressure
+            }) : 'Not available'}
+
+Current Sky Rating: ${document.getElementById('skyRating').textContent}/10
+Current Conditions: ${document.getElementById('ratingDesc').textContent}
+
+You understand astronomical seeing (Antoniadi scale), transparency, and Clear Dark Sky forecasting concepts. Provide helpful, accurate astronomy advice using proper terminology. Be conversational but informative, and reference current conditions when relevant.`;
+
+            const messages = [
+                { role: 'system', content: systemMessage },
+                ...conversationHistory.slice(-10), // Keep last 10 messages for context
+                { role: 'user', content: userMessage }
+            ];
+
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${openaiApiKey}`
+                },
+                body: JSON.stringify({
+                    model: selectedModel,
+                    messages: messages,
+                    max_tokens: 500,
+                    temperature: 0.7
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`API request failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        function addMessage(text, sender) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.textContent = text;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Utility functions
+        function formatTime(date) {
+            return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            if (seconds < 60) return 'just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            // Cleanup if needed
+        });
+    </script>
+</body>
+</html>
